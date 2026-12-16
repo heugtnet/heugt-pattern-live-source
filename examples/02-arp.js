@@ -1,0 +1,5 @@
+setcps(.4)
+$: n("0 .. 7".add("<0 2 -2 3>")).scale("D:dorian").s("square")
+  .lpf(1200).delay(.4).delaytime(.375).gain(.4).release(.1)
+$: s("bd*2, ~ cp, [~ hh]*4, <~ oh>").room(.2)
+$: note("d4 [f4 a4]").s("sine").slow(2).attack(.2).release(1).room(.6)

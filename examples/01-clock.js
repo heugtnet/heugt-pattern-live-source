@@ -1,0 +1,6 @@
+setcpm(30)
+$: s("bd ~ [~ bd] ~, ~ sd, hh*8").gain(.9)
+$: n("0 2 4 <7 9> 4 2 <0 -3> ~").scale("C:minor")
+  .s("triangle").release(.3).room(.4)
+$: note("<c2 c2 ab1 bb1>").s("sawtooth").lpf(sine.range(300, 1500).slow(8))
+  .legato(.9).gain(.5)

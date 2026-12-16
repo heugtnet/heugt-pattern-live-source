@@ -1,0 +1,6 @@
+setcps(.15)
+$: chord("<Dm9 Bb^7 F^7 C9>").voicing().s("sine")
+  .attack(.8).release(2).gain(.35).room(.8).roomsize(.9)
+$: n(irand(12).segment(8)).scale("D:minor:pentatonic").s("triangle")
+  .degradeBy(.4).delay(.5).delaytime(.4).gain(.4)
+$: s("pink").gain(.08).attack(2).release(3).lpf(800)

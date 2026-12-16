@@ -1,0 +1,20 @@
+[Unit]
+Description=Strudel Live renderer -> YouTube Live
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=pattern
+StateDirectory=pattern-live
+WorkingDirectory=/opt/pattern-live
+EnvironmentFile=/etc/pattern-live.env
+ExecStart=/usr/bin/node src/stream.js \
+  --code examples/01-clock.js --dir /var/lib/pattern-live \
+  --out rtmp://a.rtmp.youtube.com/live2/${STREAM_KEY}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
