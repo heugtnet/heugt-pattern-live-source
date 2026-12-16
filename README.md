@@ -1,13 +1,14 @@
 # heugt Pattern Live
 
-[Strudel](https://strudel.cc/) を使い、投稿されたパターンを音と映像のループに変換して配信する heugt.net の独立したプロジェクトです。Strudel 公式の配布物ではありません。
+Pattern Live turns [Strudel](https://strudel.cc/) patterns into looping videos with synchronized sound and animation. Each note appears on a clock face when it plays. The renderer can stream the loops to YouTube Live or write them to a file.
 
-## レンダラー
+This is an independent heugt.net project. It uses Strudel and is unaffiliated with the Strudel project.
 
-Linux、Node.js 22 以上、npm、nice、FFmpeg（libx264、AAC、drawtext）と
-`/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf` を用意します。
-Debian 系のパッケージは coreutils、ffmpeg、fonts-dejavu-core です。
-このディレクトリで実行します。JavaScript のコンパイルは不要です。
+## Render a pattern
+
+On Linux, install Node.js 22 or later, npm, `nice`, and FFmpeg with libx264, AAC and drawtext support. The renderer expects DejaVu Sans Mono at `/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf`. On Debian, the relevant system packages are `coreutils`, `ffmpeg` and `fonts-dejavu-core`.
+
+Run these commands from the repository root. No compilation, account or stream key is needed for file output.
 
 ```sh
 npm ci
@@ -17,38 +18,37 @@ node src/segment.js --code examples/01-clock.js --out out/clock.ts
 node src/stream.js --code examples/01-clock.js --out out/stream.flv --duration 120
 ```
 
-## 配信
+The first output is a single loop. The second repeats it for approximately two minutes. Try a different file from [examples](examples/) or run `npm test` to check the renderer.
 
-`--duration` を省くと停止するまで待機パターンを繰り返します。自分の配信環境の
-STREAM_KEY を設定して実行します。キーを含むプロセス引数の閲覧権限とログに注意してください。
+## Stream to YouTube Live
+
+Set `STREAM_KEY` in your environment. The key appears in the FFmpeg process arguments, so restrict access to process listings and logs. Keep credentials out of Git.
 
 ```sh
 node src/stream.js --code examples/01-clock.js --dir segments \
   --out "rtmp://a.rtmp.youtube.com/live2/${STREAM_KEY}"
 ```
 
-systemd を使う場合は pattern-live.service を参考に、実行ユーザー、配置先、書き込み可能な
-セグメント保存先を指定します。stream.env.example を参考に環境ファイルを作り、
-root 所有、モード 600 で管理します。実値は Git に保存しないでください。
+Without `--duration`, the stream runs until stopped. The pattern supplied with `--code` plays at startup and whenever the queue is empty.
 
-## 任意の外部キュー
+For systemd, adapt [pattern-live.service](pattern-live.service) to your service account, installation directory and writable segment directory. Use [stream.env.example](stream.env.example) as a template for `/etc/pattern-live.env`. Set its owner to root and its permissions to 600.
 
-投稿サイトとそのサーバーはこの配布物に含みません。自分で互換 API を用意する場合だけ
-`--queue https://example.invalid/api/live` を追加し、サーバーと同じ LIVE_TOKEN を設定します。
-起動時にキューの状態をリセットするため、専用の接続先を使ってください。
+## Optional queue
 
-[src/queue.js](src/queue.js) は各エンドポイントに Bearer 認証で JSON を POST し、
-成功時に `{"ok":true}` を期待します。
+The renderer works standalone. The submission website and queue server are separate services and are outside this repository.
 
-| パス | リクエスト例 | 動作 |
+To connect your own queue, add `--queue https://example.invalid/api/live` with your server's URL and set `LIVE_TOKEN` to the shared secret. Use a dedicated queue because the renderer resets its state on startup.
+
+[The queue client](src/queue.js) sends JSON via HTTP POST with Bearer authentication. Each successful response must contain `"ok": true`.
+
+| Path | Example request | Expected behavior |
 | --- | --- | --- |
-| /reset | `{}` | 処理途中を待機に戻し、放送中を完了にする |
-| /next | `{"claim":true}` | 応答に queued（待ち件数）と item（id と code を持つ投稿または null）を追加。false は生存通知のみ |
-| /report | `{"id":1,"status":"ready"}` | ready、playing、rejected を報告。拒否時は error を添える |
+| `/reset` | `{}` | Requeue unfinished work and mark the currently playing item as done. |
+| `/next` | `{"claim":true}` | Return `queued` (waiting count) and `item` (an object with `id` and `code`, or null). With `claim: false`, record a heartbeat without taking an item. |
+| `/report` | `{"id":1,"status":"ready"}` | Record `ready`, `playing` or `rejected`. Rejections can include an `error` message. |
 
 ## License
 
-Copyright © 2026 heugtnet contributors. [GNU AGPL v3 or later](LICENSE), without warranty.
-This project uses Strudel (copyright the Strudel contributors, AGPL-3.0-or-later).
-Dependencies are installed separately. See package-lock.json for versions and licenses
-and the installed packages for their respective copyright notices.
+Copyright © 2026 heugtnet contributors. Licensed under the [GNU Affero General Public License, version 3 or later](LICENSE), without warranty.
+
+Strudel is copyright its contributors and licensed under AGPL-3.0-or-later. Dependencies are installed separately. See [package-lock.json](package-lock.json) for versions and licenses and the installed packages for their copyright notices.
