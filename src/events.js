@@ -71,6 +71,8 @@ export function makeEvent(value, t0, dur, cyclePos) {
     kind,
     midi,
     freq: 440 * 2 ** ((midi - 69) / 12),
+    fmi: clamp(num(value.fmi, 0), 0, 16),
+    fmh: clamp(num(value.fmh, 1), 0, 16),
     gain: clamp(num(value.gain, 0.8) * num(value.velocity, 1), 0, 2),
     attack: clamp(num(value.attack, tone ? 0.003 : 0), 0, 4),
     decay: clamp(num(value.decay, tone ? 0.1 : 0), 0, 4),

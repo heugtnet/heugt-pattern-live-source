@@ -20,6 +20,23 @@ node src/stream.js --code examples/01-clock.js --out out/stream.flv --duration 1
 
 The first output is a single loop. The second repeats it for approximately two minutes. Try a different file from [examples](examples/) or run `npm test` to check the renderer.
 
+## Build the browser preview
+
+The [submission page](https://heugt.net/live/) plays a pattern in the browser before it is sent. The script it loads, `strudel-preview.js`, is an unminified bundle of [src/preview.js](src/preview.js), the renderer modules it shares with the stream, and Strudel. To build it, run these commands from the repository root. FFmpeg is not needed.
+
+```sh
+npm ci --include=dev
+npm run build:preview
+```
+
+The result is `preview/strudel-preview.js`, a single ES module. [package-lock.json](package-lock.json) pins the versions of esbuild and the bundled packages. To compare your build with the script the site serves:
+
+```sh
+curl -fsS https://heugt.net/live/strudel-preview.js | cmp - preview/strudel-preview.js
+```
+
+No output means that the files are identical. The site links to the tag its script was built from, so check out that tag before comparing.
+
 ## Stream to YouTube Live
 
 Set `STREAM_KEY` in your environment. The key appears in the FFmpeg process arguments, so restrict access to process listings and logs. Keep credentials out of Git.

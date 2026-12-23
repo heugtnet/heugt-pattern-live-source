@@ -1,4 +1,4 @@
-// 小さな自前シンセ。superdough (Web Audio) は使わず、Node 上で PCM を直接作る。
+// 小さな自前シンセ。superdough (Web Audio) は使わず、Node とブラウザで PCM を直接作る。
 //
 // 対応する音:
 //   オシレータ: sine / sawtooth (saw) / square / triangle (tri)。s 無しは triangle
@@ -65,6 +65,13 @@ class Voice {
     this.start = Math.round(ev.t0 * sr);
     this.end = this.start + Math.ceil(ev.life * sr);
     this.phase = 0;
+    this.modPhase = 0;
+    this.modStep = 0;
+    if (ev.fmi > 0 && (ev.s === 'sine' || ev.s === 'triangle')) {
+      // 主な上側波帯 (fc + (指数 + 1) × fm) がナイキスト周波数に近づきすぎないようにする。
+      const dt = ev.freq / sr;
+      this.modStep = Math.min(dt * ev.fmh, Math.max(0, 0.45 - dt) / (ev.fmi + 1));
+    }
     this.rand = mulberry32(ev.id * 2654435761);
     this.pink = [0, 0, 0, 0, 0, 0, 0];
     this.brown = 0;
@@ -89,9 +96,15 @@ class Voice {
 
   sampleTone(dt) {
     const ev = this.ev;
-    const ph = this.phase;
+    let ph = this.phase;
     this.phase += dt;
     if (this.phase >= 1) this.phase -= 1;
+    if (this.modStep > 0) {
+      ph += ev.fmi * Math.sin(TAU * this.modPhase) / TAU;
+      ph -= Math.floor(ph); // 負の位相も [0, 1) に戻す
+      this.modPhase += this.modStep;
+      if (this.modPhase >= 1) this.modPhase -= 1;
+    }
     switch (ev.s) {
       case 'sine': return Math.sin(TAU * ph);
       case 'sawtooth': return 2 * ph - 1 - polyBlep(ph, dt);
@@ -277,6 +290,11 @@ export class Synth {
 
   /** 次の n サンプルを作り、インターリーブ済みの s16le バッファで返す */
   process(n) {
+    return Buffer.from(this.processSamples(n).buffer);
+  }
+
+  /** 左右を交互に並べた Int16Array を返す */
+  processSamples(n) {
     const from = this.pos;
     const to = from + n;
     const L = new Float32Array(n);
@@ -295,7 +313,7 @@ export class Synth {
       pcm[j * 2 + 1] = soft(R[j]) * 32767;
     }
     this.pos = to;
-    return Buffer.from(pcm.buffer);
+    return pcm;
   }
 }
 

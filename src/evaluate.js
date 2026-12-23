@@ -53,6 +53,7 @@ const METHOD_NAMES = [
   'scale', 'transpose', 'scaleTranspose', 'voicing', 'rootNotes',
   // 音のパラメータ
   'n', 'note', 's', 'sound', 'freq', 'gain', 'velocity', 'color',
+  'fm', 'fmi', 'fmh',
   'attack', 'att', 'decay', 'dec', 'sustain', 'sus', 'release', 'rel',
   'lpf', 'cutoff', 'ctf', 'lp', 'resonance', 'lpq', 'hpf', 'hcutoff', 'hp', 'hpq', 'hresonance',
   'room', 'roomsize', 'size', 'rsize', 'delay', 'delaytime', 'delayfeedback', 'delayfb', 'dt', 'dfb',
